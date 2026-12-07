@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema de Alerta Ciudadana | GAD Municipal de Otavalo</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Plus Jakarta Sans', sans-serif; }
+    #map { height: 280px; width: 100%; border-radius: 0.75rem; z-index: 1; }
+  </style>
+</head>
+<body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Barra de emergencia 911 -->
+  <div class="bg-red-700 text-white text-xs sm:text-sm py-2 px-4 text-center font-medium">
+    ⚠️ Si existen personas atrapadas, heridos o riesgo vital inmediato en Otavalo, llama primero al <a href="tel:911" class="underline font-extrabold">ECU 9-1-1</a>.
+  </div>
+
+  <!-- Encabezado Institucional -->
+  <header class="bg-[#0B2545] text-white shadow-lg">
+    <div class="max-w-3xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div>
+        <span class="text-[11px] uppercase tracking-widest text-amber-400 font-bold">GAD Municipal del Cantón Otavalo</span>
+        <h1 class="text-lg sm:text-xl font-extrabold leading-tight">Reporte Ciudadano de Emergencias</h1>
+        <p class="text-xs text-slate-300">COE Cantonal · Unidad de Gestión de Riesgos</p>
+      </div>
+      <div class="bg-white/10 border border-white/20 rounded-xl px-3 py-1.5 text-right">
+        <span class="block text-[10px] text-emerald-300 font-bold uppercase">● Sistema Activo</span>
+        <span class="text-xs font-semibold">Cantón Otavalo</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Contenido Principal -->
+  <main class="max-w-3xl w-full mx-auto px-4 py-6 flex-1">
+
+    <!-- Formulario -->
+    <form id="reportForm" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-6">
+
+      <!-- 1. Tipo de Evento -->
+      <div>
+        <label class="block text-sm font-bold text-slate-800 mb-2">1. ¿Qué emergencia ocurre en Otavalo? <span class="text-red-600">*</span></label>
+        <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" id="eventTypes">
+          <button type="button" data-val="Deslave / Derrumbe" class="type-btn border-2 border-slate-200 rounded-xl p-3 text-left hover:border-blue-600 transition flex items-center gap-2.5">
+            <span class="text-2xl">⛰️</span>
+            <span class="text-xs sm:text-sm font-bold">Deslave / Derrumbe</span>
+          </button>
+          <button type="button" data-val="Inundación / Desbordamiento" class="type-btn border-2 border-slate-200 rounded-xl p-3 text-left hover:border-blue-600 transition flex items-center gap-2.5">
+            <span class="text-2xl">🌊</span>
+            <span class="text-xs sm:text-sm font-bold">Inundación</span>
+          </button>
+          <button type="button" data-val="Árbol / Poste Caído" class="type-btn border-2 border-slate-200 rounded-xl p-3 text-left hover:border-blue-600 transition flex items-center gap-2.5">
+            <span class="text-2xl">🌳</span>
+            <span class="text-xs sm:text-sm font-bold">Árbol / Poste Caído</span>
+          </button>
+          <button type="button" data-val="Alcantarillado / Socavón" class="type-btn border-2 border-slate-200 rounded-xl p-3 text-left hover:border-blue-600 transition flex items-center gap-2.5">
+            <span class="text-2xl">🕳️</span>
+            <span class="text-xs sm:text-sm font-bold">Alcantarilla / Socavón</span>
+          </button>
+          <button type="button" data-val="Vía Bloqueada" class="type-btn border-2 border-slate-200 rounded-xl p-3 text-left hover:border-blue-600 transition flex items-center gap-2.5">
+            <span class="text-2xl">🚧</span>
+            <span class="text-xs sm:text-sm font-bold">Vía Bloqueada</span>
+          </button>
+          <button type="button" data-val="Incendio / Otro Riesgo" class="type-btn border-2 border-slate-200 rounded-xl p-3 text-left hover:border-blue-600 transition flex items-center gap-2.5">
+            <span class="text-2xl">🔥</span>
+            <span class="text-xs sm:text-sm font-bold">Incendio / Otro</span>
+          </button>
+        </div>
+        <input type="hidden" id="tipoEvento" />
+      </div>
+
+      <!-- 2. Nivel de Gravedad -->
+      <div>
+        <label class="block text-sm font-bold text-slate-800 mb-2">2. Nivel de afectación <span class="text-red-600">*</span></label>
+        <div class="grid grid-cols-3 gap-2.5" id="severityGroup">
+          <button type="button" data-val="CRÍTICO" class="sev-btn border-2 border-slate-200 rounded-xl p-2.5 text-center transition">
+            <span class="block text-xs sm:text-sm font-extrabold text-red-700">🔴 CRÍTICO</span>
+            <span class="block text-[10px] text-slate-500">Viviendas / Riesgo alto</span>
+          </button>
+          <button type="button" data-val="ALTO" class="sev-btn border-2 border-slate-200 rounded-xl p-2.5 text-center transition">
+            <span class="block text-xs sm:text-sm font-extrabold text-amber-600">🟠 ALTO</span>
+            <span class="block text-[10px] text-slate-500">Vía principal cerrada</span>
+          </button>
+          <button type="button" data-val="MODERADO" class="sev-btn border-2 border-slate-200 rounded-xl p-2.5 text-center transition">
+            <span class="block text-xs sm:text-sm font-extrabold text-blue-700">🔵 MODERADO</span>
+            <span class="block text-[10px] text-slate-500">Afectación parcial</span>
+          </button>
+        </div>
+        <input type="hidden" id="gravedadEvento" />
+      </div>
+
+      <!-- 3. Ubicación en Otavalo -->
+      <div class="space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <label class="block text-sm font-bold text-slate-800">3. Ubicación exacta en el Cantón Otavalo <span class="text-red-600">*</span></label>
+          <button type="button" id="btnGps" class="bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold px-3.5 py-2 rounded-lg shadow-sm flex items-center gap-1.5 transition">
+            📍 Usar mi GPS actual
+          </button>
+        </div>
+
+        <div id="gpsAlert" class="hidden text-xs p-2.5 rounded-lg font-medium"></div>
+        <div id="map" class="border border-slate-300 shadow-inner"></div>
+        <p class="text-[11px] text-slate-500">Puedes arrastrar el marcador azul o tocar el mapa para señalar el punto exacto dentro de Otavalo.</p>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Parroquia (Urbana o Rural) <span class="text-red-600">*</span></label>
+            <select id="parroquia" required class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-blue-600 outline-none">
+              <option value="">Selecciona parroquia...</option>
+              <optgroup label="Parroquias Urbanas">
+                <option value="El Jordán (Urbana)">El Jordán</option>
+                <option value="San Luis (Urbana)">San Luis</option>
+              </optgroup>
+              <optgroup label="Parroquias Rurales">
+                <option value="San Pablo del Lago">San Pablo del Lago</option>
+                <option value="González Suárez">González Suárez</option>
+                <option value="Eugenio Espejo (Calpaquí)">Eugenio Espejo (Calpaquí)</option>
+                <option value="San Rafael de la Laguna">San Rafael de la Laguna</option>
+                <option value="San Juan de Ilumán">San Juan de Ilumán</option>
+                <option value="Doctor Miguel Egas Cabezas (Peguche)">Miguel Egas Cabezas (Peguche)</option>
+                <option value="San José de Quichinche">San José de Quichinche</option>
+                <option value="San Pedro de Pataquí">San Pedro de Pataquí</option>
+                <option value="Selva Alegre">Selva Alegre</option>
+              </optgroup>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Barrio, comunidad o referencia <span class="text-red-600">*</span></label>
+            <input type="text" id="sector" required placeholder="Ej. Av. 31 de Octubre y Roca / Sector La Joya" class="w-full border border-slate-300 rounded-xl px-3 py-2.5 text-sm focus:ring-2 focus:ring-blue-600 outline-none" />
+          </div>
+        </div>
+      </div>
+
+      <!-- 4. Descripción y Evidencia Fotográfica -->
+      <div class="space-y-3">
+        <label class="block text-sm font-bold text-slate-800">4. Detalle y fotografías del sitio <span class="text-red-600">*</span></label>
+        <textarea id="descripcion" rows="2" required placeholder="Describe brevemente qué sucedió (ej. deslizamiento cubre un carril, alcantarilla taponada...)" class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-blue-600 outline-none"></textarea>
+
+        <div>
+          <label class="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer transition">
+            📷 Adjuntar hasta 3 fotos (Cámara o Galería)
+            <input type="file" id="fotosInput" accept="image/*" multiple class="hidden" />
+          </label>
+          <div id="previewFotos" class="flex gap-2 mt-2.5 flex-wrap"></div>
+        </div>
+      </div>
+
+      <!-- 5. Contacto Ciudadano -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Tu nombre (Opcional)</label>
+          <input type="text" id="nombre" placeholder="Ej. Juan Pérez" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Teléfono / WhatsApp de contacto <span class="text-red-600">*</span></label>
+          <input type="tel" id="telefono" required placeholder="Ej. 0991234567" class="w-full border border-slate-300 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-600" />
+        </div>
+      </div>
+
+      <!-- Botón Enviar -->
+      <button type="submit" id="btnSubmit" class="w-full bg-[#0B2545] hover:bg-blue-900 text-white font-extrabold py-3.5 rounded-xl shadow-md transition text-sm sm:text-base flex items-center justify-center gap-2">
+        🚨 Enviar Reporte al COE Cantonal Otavalo
+      </button>
+    </form>
+
+    <!-- Pantalla de Confirmación -->
+    <div id="successBox" class="hidden bg-white rounded-2xl shadow-md border border-emerald-200 p-6 sm:p-8 text-center space-y-4">
+      <div class="w-14 h-14 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center text-3xl mx-auto">✓</div>
+      <h2 class="text-xl font-extrabold text-slate-900">¡Reporte Registrado en el GAD Otavalo!</h2>
+      <p class="text-sm text-slate-600">La información y coordenadas ya están en la base de datos de respuesta rápida.</p>
+      <div class="bg-slate-50 border border-slate-200 rounded-xl p-4 inline-block">
+        <span class="block text-xs text-slate-500 uppercase font-bold">Código de Seguimiento</span>
+        <span id="ticketCode" class="text-2xl font-black text-[#0B2545] tracking-wider">OTV-2026-0000</span>
+      </div>
+      <div class="flex flex-col sm:flex-row justify-center gap-2.5 pt-2">
+        <a id="btnWhatsappDirecto" href="#" target="_blank" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold px-5 py-3 rounded-xl shadow-sm transition">
+          📲 Notificar también por WhatsApp al COE
+        </a>
+        <button type="button" onclick="location.reload()" class="bg-slate-800 text-white text-xs font-bold px-5 py-3 rounded-xl hover:bg-slate-700">
+          Enviar otro reporte
+        </button>
+      </div>
+    </div>
+
+  </main>
+
+  <footer class="text-center text-xs text-slate-500 py-5 px-4 space-y-1">
+    <p>GAD Municipal del Cantón Otavalo · Plataforma de Gestión de Riesgos y Respuesta Rápida</p>
+    <p class="font-semibold text-slate-600">Creado por Ing. Alex Inlago Valenzuela</p>
+  </footer>
+
+  <script>
+    // =========================================================================
+    // 1. PEGA AQUÍ LA URL DE TU APLICACIÓN WEB DE GOOGLE APPS SCRIPT (/exec)
+    // 2. COLOCA EL NÚMERO DE WHATSAPP DEL COE (CON 593 Y SIN +)
+    // =========================================================================
+    const GOOGLE_SCRIPT_URL = 'PEGA_AQUI_TU_URL_DE_APPS_SCRIPT';
+    const WHATSAPP_MUNICIPIO = '593991234567';
+
+    // Coordenadas centro de Otavalo y geocerca cantonal estricta
+    const OTAVALO_CENTER = [0.2343, -78.2625];
+    const BOUNDS = { minLat: 0.10, maxLat: 0.34, minLng: -78.52, maxLng: -78.14 };
+
+    let currentLat = OTAVALO_CENTER[0];
+    let currentLng = OTAVALO_CENTER[1];
+    let fotosBase64 = [];
+
+    // Inicializar mapa Leaflet centrado en Otavalo
+    const map = L.map('map').setView(OTAVALO_CENTER, 14);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+      attribution: '&copy; OpenStreetMap · Cantón Otavalo'
+    }).addTo(map);
+
+    const marker = L.marker(OTAVALO_CENTER, { draggable: true }).addTo(map);
+
+    function estaEnOtavalo(lat, lng) {
+      return lat >= BOUNDS.minLat && lat <= BOUNDS.maxLat && lng >= BOUNDS.minLng && lng <= BOUNDS.maxLng;
+    }
+
+    function actualizarMarcador(lat, lng, centrar = false) {
+      const alertBox = document.getElementById('gpsAlert');
+      if (!estaEnOtavalo(lat, lng)) {
+        alertBox.className = 'text-xs p-2.5 rounded-lg font-semibold bg-amber-100 text-amber-900 border border-amber-300';
+        alertBox.textContent = '⚠️ El punto seleccionado está fuera de los límites del Cantón Otavalo. Se ajustó al centro de la ciudad.';
+        alertBox.classList.remove('hidden');
+        lat = OTAVALO_CENTER[0];
+        lng = OTAVALO_CENTER[1];
+      } else {
+        alertBox.className = 'text-xs p-2.5 rounded-lg font-semibold bg-emerald-50 text-emerald-800 border border-emerald-200';
+        alertBox.textContent = `✓ Coordenadas verificadas en Otavalo: ${lat.toFixed(5)}, ${lng.toFixed(5)}`;
+        alertBox.classList.remove('hidden');
+      }
+      currentLat = lat;
+      currentLng = lng;
+      marker.setLatLng([lat, lng]);
+      if (centrar) map.setView([lat, lng], 16);
+    }
+
+    marker.on('dragend', () => {
+      const pos = marker.getLatLng();
+      actualizarMarcador(pos.lat, pos.lng);
+    });
+
+    map.on('click', (e) => {
+      actualizarMarcador(e.latlng.lat, e.latlng.lng);
+    });
+
+    // Botón GPS del celular
+    document.getElementById('btnGps').addEventListener('click', () => {
+      const alertBox = document.getElementById('gpsAlert');
+      if (!navigator.geolocation) {
+        alertBox.textContent = 'Tu navegador no soporta geolocalización.';
+        alertBox.classList.remove('hidden');
+        return;
+      }
+      alertBox.className = 'text-xs p-2.5 rounded-lg font-semibold bg-blue-50 text-blue-800';
+      alertBox.textContent = 'Obteniendo señal GPS...';
+      alertBox.classList.remove('hidden');
+
+      navigator.geolocation.getCurrentPosition(
+        (pos) => actualizarMarcador(pos.coords.latitude, pos.coords.longitude, true),
+        () => {
+          alertBox.className = 'text-xs p-2.5 rounded-lg font-semibold bg-red-50 text-red-800';
+          alertBox.textContent = 'No se pudo obtener el GPS. Activa la ubicación en tu teléfono o marca el punto manualmente en el mapa.';
+        },
+        { enableHighAccuracy: true, timeout: 10000 }
+      );
+    });
+
+    // Selección visual de botones (Tipo y Gravedad)
+    document.querySelectorAll('.type-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.type-btn').forEach(b => b.classList.remove('border-blue-700', 'bg-blue-50'));
+        btn.classList.add('border-blue-700', 'bg-blue-50');
+        document.getElementById('tipoEvento').value = btn.dataset.val;
+      });
+    });
+
+    document.querySelectorAll('.sev-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.sev-btn').forEach(b => b.classList.remove('border-slate-900', 'bg-slate-100'));
+        btn.classList.add('border-slate-900', 'bg-slate-100');
+        document.getElementById('gravedadEvento').value = btn.dataset.val;
+      });
+    });
+
+    // Compresión de imágenes antes de enviar a Google Sheets/Drive
+    document.getElementById('fotosInput').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files).slice(0, 3);
+      fotosBase64 = [];
+      const preview = document.getElementById('previewFotos');
+      preview.innerHTML = '';
+
+      for (const file of files) {
+        const compressed = await comprimirImagen(file, 900, 0.70);
+        fotosBase64.push(compressed);
+        const img = document.createElement('img');
+        img.src = compressed;
+        img.className = 'w-20 h-20 object-cover rounded-lg border border-slate-300';
+        preview.appendChild(img);
+      }
+    });
+
+    function comprimirImagen(file, maxWidth, quality) {
+      return new Promise((resolve) => {
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const img = new Image();
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, maxWidth / img.width);
+            canvas.width = img.width * scale;
+            canvas.height = img.height * scale;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = event.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    // Envío a Google Sheets mediante Apps Script (compatible con CORS)
+    document.getElementById('reportForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const tipo = document.getElementById('tipoEvento').value;
+      const gravedad = document.getElementById('gravedadEvento').value;
+
+      if (!tipo || !gravedad) {
+        alert('Por favor selecciona el tipo de emergencia y el nivel de afectación.');
+        return;
+      }
+
+      if (!GOOGLE_SCRIPT_URL.startsWith('https://script.google.com/')) {
+        alert('Verifica que hayas pegado correctamente la URL de Google Apps Script (debe empezar con https://script.google.com/macros/s/...)');
+        return;
+      }
+
+      const btn = document.getElementById('btnSubmit');
+      btn.disabled = true;
+      btn.textContent = 'Enviando reporte y fotografías al GAD Otavalo...';
+
+      const ticket = 'OTV-2026-' + Math.floor(1000 + Math.random() * 9000);
+      const parroquia = document.getElementById('parroquia').value;
+      const sector = document.getElementById('sector').value.trim();
+      const descripcion = document.getElementById('descripcion').value.trim();
+      const telefono = document.getElementById('telefono').value.trim();
+
+      const payload = {
+        ticket,
+        fechaHora: new Date().toLocaleString('es-EC', { timeZone: 'America/Guayaquil' }),
+        tipo,
+        gravedad,
+        parroquia,
+        sector,
+        lat: currentLat.toFixed(6),
+        lng: currentLng.toFixed(6),
+        descripcion,
+        nombre: document.getElementById('nombre').value.trim(),
+        telefono,
+        fotos: fotosBase64
+      };
+
+      try {
+        await fetch(GOOGLE_SCRIPT_URL, {
+          method: 'POST',
+          mode: 'no-cors',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+
+        // Preparar enlace directo de WhatsApp como respaldo ciudadano
+        const mapsLink = `https://www.google.com/maps?q=${payload.lat},${payload.lng}`;
+        const msgWa = `🚨 *REPORTE CIUDADANO - GAD OTAVALO*\n` +
+                      `*Ticket:* ${ticket}\n` +
+                      `*Evento:* ${tipo} (${gravedad})\n` +
+                      `*Parroquia:* ${parroquia}\n` +
+                      `*Sector:* ${sector}\n` +
+                      `*Detalle:* ${descripcion}\n` +
+                      `*Ubicación:* ${mapsLink}`;
+
+        document.getElementById('btnWhatsappDirecto').href = `https://wa.me/${WHATSAPP_MUNICIPIO}?text=${encodeURIComponent(msgWa)}`;
+
+        document.getElementById('reportForm').classList.add('hidden');
+        document.getElementById('ticketCode').textContent = ticket;
+        document.getElementById('successBox').classList.remove('hidden');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } catch (err) {
+        alert('Error de red al enviar el reporte: ' + err.message);
+        btn.disabled = false;
+        btn.textContent = '🚨 Enviar Reporte al COE Cantonal Otavalo';
+      }
+    });
+  </script>
+</body>
+</html>
