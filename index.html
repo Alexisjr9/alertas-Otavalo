@@ -151,7 +151,7 @@
         <div>
           <label class="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer transition">
             📷 Adjuntar hasta 3 fotos (Cámara o Galería)
-            <input type="file" id="fotosInput" accept="image/*" multiple class="hidden" />
+            <input type="file" id="fotosInput" accept="image/jpeg,image/png,image/webp,image/*" multiple class="hidden" />
           </label>
           <span id="fotoStatus" class="ml-2 text-xs text-slate-500"></span>
           <div id="previewFotos" class="flex gap-2 mt-2.5 flex-wrap"></div>
@@ -201,7 +201,6 @@
   <!-- ===================================================================== -->
   <section id="vistaSala" class="hidden max-w-5xl w-full mx-auto px-4 py-6 flex-1 space-y-5">
 
-    <!-- Barra de estado de sincronización automática -->
     <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
         <span class="relative flex h-3 w-3">
@@ -220,12 +219,10 @@
       </div>
     </div>
 
-    <!-- Mapa Táctico en Vivo -->
     <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200">
       <div id="liveMap"></div>
     </div>
 
-    <!-- Lista de Reportes Recibidos -->
     <div id="listaReportes" class="grid grid-cols-1 md:grid-cols-2 gap-4">
       <div class="col-span-full text-center py-8 text-sm text-slate-500">Cargando reportes desde Google Sheets...</div>
     </div>
@@ -237,9 +234,6 @@
   </footer>
 
   <script>
-    // =========================================================================
-    // ENLACE DE GOOGLE APPS SCRIPT INTEGRADO
-    // =========================================================================
     const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxUIPIN3tJ4COhOgJf68-pa6K6P4WzPSKeRFJSEHwFs64PyP5QiyAfkaRlb4otQFpUYDg/exec';
     const WHATSAPP_MUNICIPIO = '593991234567';
 
@@ -250,14 +244,12 @@
     let currentLng = OTAVALO_CENTER[1];
     let fotosBase64 = [];
 
-    // 1. Mapa del formulario ciudadano
     const map = L.map('map').setView(OTAVALO_CENTER, 14);
     L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
       attribution: '&copy; OpenStreetMap · Cantón Otavalo'
     }).addTo(map);
     const marker = L.marker(OTAVALO_CENTER, { draggable: true }).addTo(map);
 
-    // 2. Mapa de la Sala de Situación COE
     let liveMap = null;
     let liveMarkersLayer = null;
 
@@ -363,7 +355,7 @@
       });
     });
 
-    // Compresión rápida de hasta 3 fotografías
+    // Compresión segura con fondo blanco y espera de decodificación (evita imágenes negras)
     document.getElementById('fotosInput').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files).slice(0, 3);
       fotosBase64 = [];
@@ -378,34 +370,49 @@
 
       status.textContent = 'Procesando fotos...';
       for (const file of files) {
-        const compressed = await comprimirImagen(file, 800, 0.68);
-        fotosBase64.push(compressed);
-        const img = document.createElement('img');
-        img.src = compressed;
-        img.className = 'w-20 h-20 object-cover rounded-lg border border-slate-300';
-        preview.appendChild(img);
+        try {
+          const compressed = await comprimirImagenSegura(file, 800, 0.72);
+          fotosBase64.push(compressed);
+          const img = document.createElement('img');
+          img.src = compressed;
+          img.className = 'w-20 h-20 object-cover rounded-lg border border-slate-300 bg-white';
+          preview.appendChild(img);
+        } catch (err) {
+          console.error('Error procesando imagen:', err);
+        }
       }
       status.textContent = `${fotosBase64.length} foto(s) lista(s) para enviar`;
     });
 
-    function comprimirImagen(file, maxWidth, quality) {
-      return new Promise((resolve) => {
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          const img = new Image();
-          img.onload = () => {
-            const canvas = document.createElement('canvas');
-            const scale = Math.min(1, maxWidth / img.width);
-            canvas.width = img.width * scale;
-            canvas.height = img.height * scale;
-            const ctx = canvas.getContext('2d');
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-            resolve(canvas.toDataURL('image/jpeg', quality));
-          };
-          img.src = event.target.result;
-        };
-        reader.readAsDataURL(file);
-      });
+    async function comprimirImagenSegura(file, maxWidth, quality) {
+      const objectUrl = URL.createObjectURL(file);
+      try {
+        const img = new Image();
+        img.src = objectUrl;
+        if (img.decode) {
+          await img.decode();
+        } else {
+          await new Promise((res, rej) => {
+            img.onload = res;
+            img.onerror = rej;
+          });
+        }
+
+        const canvas = document.createElement('canvas');
+        const scale = Math.min(1, maxWidth / (img.naturalWidth || img.width || 800));
+        canvas.width = Math.round((img.naturalWidth || img.width) * scale);
+        canvas.height = Math.round((img.naturalHeight || img.height) * scale);
+
+        const ctx = canvas.getContext('2d');
+        // Pintar fondo blanco sólido antes de dibujar la foto para evitar transparencia negra en JPEG
+        ctx.fillStyle = '#FFFFFF';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+        return canvas.toDataURL('image/jpeg', quality);
+      } finally {
+        URL.revokeObjectURL(objectUrl);
+      }
     }
 
     // Envío del formulario ciudadano
@@ -518,8 +525,16 @@
           let fotosHtml = '';
           if (r.fotos && r.fotos.includes('http')) {
             const urls = r.fotos.split('\n').filter(u => u.startsWith('http'));
-            fotosHtml = `<div class="flex flex-wrap gap-1.5 mt-2">` +
-              urls.map((u, i) => `<a href="${u}" target="_blank" class="bg-slate-800 hover:bg-slate-700 text-white text-[11px] font-bold px-2.5 py-1 rounded-lg">🖼️ Ver Foto ${i + 1}</a>`).join('') +
+            fotosHtml = `<div class="flex flex-wrap gap-2 mt-2.5">` +
+              urls.map((u, i) => {
+                const idMatch = u.match(/\/d\/([^/]+)/);
+                const thumbUrl = idMatch ? `https://drive.google.com/thumbnail?id=${idMatch[1]}&sz=w300` : '';
+                return `
+                  <a href="${u}" target="_blank" class="group block border border-slate-200 rounded-lg overflow-hidden bg-slate-50 hover:border-blue-600 transition">
+                    ${thumbUrl ? `<img src="${thumbUrl}" alt="Evidencia ${i + 1}" class="w-20 h-16 object-cover" />` : ''}
+                    <span class="block text-[10px] font-bold text-center py-0.5 px-2 text-slate-700 group-hover:text-blue-700">Foto ${i + 1} ↗</span>
+                  </a>`;
+              }).join('') +
               `</div>`;
           } else {
             fotosHtml = `<span class="inline-block mt-2 text-[11px] text-slate-400">Sin fotografías adjuntas</span>`;
