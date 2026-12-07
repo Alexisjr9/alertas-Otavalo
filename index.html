@@ -16,12 +16,10 @@
 </head>
 <body class="bg-slate-100 text-slate-800 min-h-screen flex flex-col">
 
-  <!-- Barra de emergencia 911 -->
   <div class="bg-red-700 text-white text-xs sm:text-sm py-2 px-4 text-center font-medium">
     ⚠️ Si existen personas atrapadas, heridos o riesgo vital inmediato en Otavalo, llama primero al <a href="tel:911" class="underline font-extrabold">ECU 9-1-1</a>.
   </div>
 
-  <!-- Encabezado Institucional -->
   <header class="bg-[#0B2545] text-white shadow-lg">
     <div class="max-w-5xl mx-auto px-4 py-4 flex flex-wrap items-center justify-between gap-3">
       <div>
@@ -30,7 +28,6 @@
         <p class="text-xs text-slate-300">COE Cantonal · Unidad de Gestión de Riesgos</p>
       </div>
 
-      <!-- Selector de Vista -->
       <div class="flex bg-slate-900/60 p-1 rounded-xl border border-white/15">
         <button type="button" id="tabCiudadano" onclick="cambiarVista('ciudadano')" class="px-3.5 py-2 rounded-lg text-xs font-bold bg-white text-[#0B2545] shadow transition">
           📢 Reporte Ciudadano
@@ -43,13 +40,9 @@
     </div>
   </header>
 
-  <!-- ===================================================================== -->
-  <!-- VISTA 1: FORMULARIO CIUDADANO                                         -->
-  <!-- ===================================================================== -->
   <main id="vistaCiudadano" class="max-w-3xl w-full mx-auto px-4 py-6 flex-1">
     <form id="reportForm" class="bg-white rounded-2xl shadow-sm border border-slate-200 p-5 sm:p-7 space-y-6">
 
-      <!-- 1. Tipo de Evento -->
       <div>
         <label class="block text-sm font-bold text-slate-800 mb-2">1. ¿Qué emergencia ocurre en Otavalo? <span class="text-red-600">*</span></label>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2.5" id="eventTypes">
@@ -81,7 +74,6 @@
         <input type="hidden" id="tipoEvento" />
       </div>
 
-      <!-- 2. Nivel de Gravedad -->
       <div>
         <label class="block text-sm font-bold text-slate-800 mb-2">2. Nivel de afectación <span class="text-red-600">*</span></label>
         <div class="grid grid-cols-3 gap-2.5" id="severityGroup">
@@ -101,7 +93,6 @@
         <input type="hidden" id="gravedadEvento" />
       </div>
 
-      <!-- 3. Ubicación en Otavalo -->
       <div class="space-y-3">
         <div class="flex flex-wrap items-center justify-between gap-2">
           <label class="block text-sm font-bold text-slate-800">3. Ubicación exacta en el Cantón Otavalo <span class="text-red-600">*</span></label>
@@ -143,7 +134,6 @@
         </div>
       </div>
 
-      <!-- 4. Descripción y Evidencia Fotográfica -->
       <div class="space-y-3">
         <label class="block text-sm font-bold text-slate-800">4. Detalle y fotografías del sitio <span class="text-red-600">*</span></label>
         <textarea id="descripcion" rows="2" required placeholder="Describe brevemente qué sucedió..." class="w-full border border-slate-300 rounded-xl p-3 text-sm focus:ring-2 focus:ring-blue-600 outline-none"></textarea>
@@ -151,14 +141,13 @@
         <div>
           <label class="inline-flex items-center gap-2 bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-bold px-4 py-2.5 rounded-xl cursor-pointer transition">
             📷 Adjuntar hasta 3 fotos (Cámara o Galería)
-            <input type="file" id="fotosInput" accept="image/jpeg,image/png,image/webp,image/*" multiple class="hidden" />
+            <input type="file" id="fotosInput" accept="image/*" multiple class="hidden" />
           </label>
-          <span id="fotoStatus" class="ml-2 text-xs text-slate-500"></span>
+          <span id="fotoStatus" class="ml-2 text-xs font-semibold text-emerald-700"></span>
           <div id="previewFotos" class="flex gap-2 mt-2.5 flex-wrap"></div>
         </div>
       </div>
 
-      <!-- 5. Contacto Ciudadano -->
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2 border-t border-slate-100">
         <div>
           <label class="block text-xs font-semibold text-slate-600 mb-1">Tu nombre (Opcional)</label>
@@ -170,13 +159,11 @@
         </div>
       </div>
 
-      <!-- Botón Enviar -->
       <button type="submit" id="btnSubmit" class="w-full bg-[#0B2545] hover:bg-blue-900 text-white font-extrabold py-3.5 rounded-xl shadow-md transition text-sm sm:text-base flex items-center justify-center gap-2">
         🚨 Enviar Reporte al COE Cantonal Otavalo
       </button>
     </form>
 
-    <!-- Pantalla de Confirmación -->
     <div id="successBox" class="hidden bg-white rounded-2xl shadow-md border border-emerald-200 p-6 sm:p-8 text-center space-y-4">
       <div class="w-14 h-14 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center text-3xl mx-auto">✓</div>
       <h2 class="text-xl font-extrabold text-slate-900">¡Reporte Registrado en el GAD Otavalo!</h2>
@@ -196,11 +183,7 @@
     </div>
   </main>
 
-  <!-- ===================================================================== -->
-  <!-- VISTA 2: SALA DE SITUACIÓN EN VIVO (AUTO-ACTUALIZACIÓN SIN RECARGAR)  -->
-  <!-- ===================================================================== -->
   <section id="vistaSala" class="hidden max-w-5xl w-full mx-auto px-4 py-6 flex-1 space-y-5">
-
     <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-200 flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-2.5">
         <span class="relative flex h-3 w-3">
@@ -234,7 +217,10 @@
   </footer>
 
   <script>
-    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxUIPIN3tJ4COhOgJf68-pa6K6P4WzPSKeRFJSEHwFs64PyP5QiyAfkaRlb4otQFpUYDg/exec';
+    // =========================================================================
+    // NUEVA URL DE GOOGLE APPS SCRIPT CONECTADA
+    // =========================================================================
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzDe9aUF1w8-B_NYYtajFblysatoWuF-c3BJDBkfJN-e3F0kPCEvvF6056HBEvwD8lF0Q/exec';
     const WHATSAPP_MUNICIPIO = '593991234567';
 
     const OTAVALO_CENTER = [0.2343, -78.2625];
@@ -355,7 +341,6 @@
       });
     });
 
-    // Compresión segura con fondo blanco y espera de decodificación (evita imágenes negras)
     document.getElementById('fotosInput').addEventListener('change', async (e) => {
       const files = Array.from(e.target.files).slice(0, 3);
       fotosBase64 = [];
@@ -368,54 +353,48 @@
         return;
       }
 
-      status.textContent = 'Procesando fotos...';
+      status.textContent = 'Cargando vista previa...';
       for (const file of files) {
         try {
-          const compressed = await comprimirImagenSegura(file, 800, 0.72);
+          const compressed = await comprimirConFileReader(file, 640, 0.65);
           fotosBase64.push(compressed);
           const img = document.createElement('img');
           img.src = compressed;
-          img.className = 'w-20 h-20 object-cover rounded-lg border border-slate-300 bg-white';
+          img.className = 'w-20 h-20 object-cover rounded-lg border-2 border-emerald-500 bg-white';
           preview.appendChild(img);
         } catch (err) {
-          console.error('Error procesando imagen:', err);
+          console.error('Error leyendo foto:', err);
         }
       }
-      status.textContent = `${fotosBase64.length} foto(s) lista(s) para enviar`;
+      status.textContent = `✓ ${fotosBase64.length} foto(s) lista(s)`;
     });
 
-    async function comprimirImagenSegura(file, maxWidth, quality) {
-      const objectUrl = URL.createObjectURL(file);
-      try {
-        const img = new Image();
-        img.src = objectUrl;
-        if (img.decode) {
-          await img.decode();
-        } else {
-          await new Promise((res, rej) => {
-            img.onload = res;
-            img.onerror = rej;
-          });
-        }
+    function comprimirConFileReader(file, maxWidth, quality) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const canvas = document.createElement('canvas');
+            const scale = Math.min(1, maxWidth / (img.width || 640));
+            canvas.width = Math.round((img.width || 640) * scale);
+            canvas.height = Math.round((img.height || 480) * scale);
 
-        const canvas = document.createElement('canvas');
-        const scale = Math.min(1, maxWidth / (img.naturalWidth || img.width || 800));
-        canvas.width = Math.round((img.naturalWidth || img.width) * scale);
-        canvas.height = Math.round((img.naturalHeight || img.height) * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#FFFFFF';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
 
-        const ctx = canvas.getContext('2d');
-        // Pintar fondo blanco sólido antes de dibujar la foto para evitar transparencia negra en JPEG
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-        return canvas.toDataURL('image/jpeg', quality);
-      } finally {
-        URL.revokeObjectURL(objectUrl);
-      }
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
     }
 
-    // Envío del formulario ciudadano
     document.getElementById('reportForm').addEventListener('submit', async (e) => {
       e.preventDefault();
       const tipo = document.getElementById('tipoEvento').value;
@@ -428,7 +407,7 @@
 
       const btn = document.getElementById('btnSubmit');
       btn.disabled = true;
-      btn.textContent = 'Enviando reporte y fotografías al GAD Otavalo...';
+      btn.textContent = `Enviando reporte (${fotosBase64.length} fotos)...`;
 
       const ticket = 'OTV-2026-' + Math.floor(1000 + Math.random() * 9000);
       const parroquia = document.getElementById('parroquia').value;
@@ -474,7 +453,7 @@
         document.getElementById('successBox').classList.remove('hidden');
         window.scrollTo({ top: 0, behavior: 'smooth' });
 
-        setTimeout(sincronizarReportesEnVivo, 2500);
+        setTimeout(sincronizarReportesEnVivo, 3000);
       } catch (err) {
         alert('Error de red al enviar el reporte: ' + err.message);
         btn.disabled = false;
@@ -482,9 +461,6 @@
       }
     });
 
-    // =========================================================================
-    // SINCRONIZACIÓN AUTOMÁTICA EN TIEMPO REAL (CADA 10 SEGUNDOS SIN RECARGAR)
-    // =========================================================================
     async function sincronizarReportesEnVivo() {
       try {
         const res = await fetch(GOOGLE_SCRIPT_URL + '?t=' + Date.now());
@@ -528,16 +504,16 @@
             fotosHtml = `<div class="flex flex-wrap gap-2 mt-2.5">` +
               urls.map((u, i) => {
                 const idMatch = u.match(/\/d\/([^/]+)/);
-                const thumbUrl = idMatch ? `https://drive.google.com/thumbnail?id=${idMatch[1]}&sz=w300` : '';
+                const directImg = idMatch ? `https://lh3.googleusercontent.com/d/${idMatch[1]}=w400` : '';
                 return `
                   <a href="${u}" target="_blank" class="group block border border-slate-200 rounded-lg overflow-hidden bg-slate-50 hover:border-blue-600 transition">
-                    ${thumbUrl ? `<img src="${thumbUrl}" alt="Evidencia ${i + 1}" class="w-20 h-16 object-cover" />` : ''}
-                    <span class="block text-[10px] font-bold text-center py-0.5 px-2 text-slate-700 group-hover:text-blue-700">Foto ${i + 1} ↗</span>
+                    ${directImg ? `<img src="${directImg}" alt="Evidencia ${i + 1}" class="w-24 h-20 object-cover" onerror="this.style.display='none'" />` : ''}
+                    <span class="block text-[10px] font-bold text-center py-1 px-2 text-slate-700 group-hover:text-blue-700">Abrir Foto ${i + 1} ↗</span>
                   </a>`;
               }).join('') +
               `</div>`;
           } else {
-            fotosHtml = `<span class="inline-block mt-2 text-[11px] text-slate-400">Sin fotografías adjuntas</span>`;
+            fotosHtml = `<span class="inline-block mt-2 text-[11px] text-slate-400">${r.fotos || 'Sin fotografías adjuntas'}</span>`;
           }
 
           return `
