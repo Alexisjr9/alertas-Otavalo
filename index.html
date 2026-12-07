@@ -195,10 +195,9 @@
 
   <script>
     // =========================================================================
-    // 1. https://script.google.com/macros/s/AKfycbxUIPIN3tJ4COhOgJf68-pa6K6P4WzPSKeRFJSEHwFs64PyP5QiyAfkaRlb4otQFpUYDg/exec
-    // 2. 0939233298
+    // URL DE GOOGLE APPS SCRIPT CONECTADA
     // =========================================================================
-    const GOOGLE_SCRIPT_URL = 'PEGA_AQUI_TU_URL_DE_APPS_SCRIPT';
+    const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbxUIPIN3tJ4COhOgJf68-pa6K6P4WzPSKeRFJSEHwFs64PyP5QiyAfkaRlb4otQFpUYDg/exec';
     const WHATSAPP_MUNICIPIO = '593991234567';
 
     // Coordenadas centro de Otavalo y geocerca cantonal estricta
@@ -333,11 +332,6 @@
 
       if (!tipo || !gravedad) {
         alert('Por favor selecciona el tipo de emergencia y el nivel de afectación.');
-        return;
-      }
-
-      if (!GOOGLE_SCRIPT_URL.startsWith('https://script.google.com/')) {
-        alert('Verifica que hayas pegado correctamente la URL de Google Apps Script (debe empezar con https://script.google.com/macros/s/...)');
         return;
       }
 
